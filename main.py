@@ -1,16 +1,20 @@
 """Kestrel Hourly Compass: breadth-gated momentum rotation for solana-bars-1h.
 
 Design (72 hourly bars, long-only, 25% per-symbol cap, ~15bps all-in cost):
-- Open with a small equal-weight starter basket (3% in each of the seven
-  symbols) so the book participates from the first bar without betting the
-  account on an unproven direction.
+- Open with a small equal-weight starter basket (1.5% in each of the seven
+  symbols, 10.5% gross) so the book participates from the first bar without
+  betting the account on an unproven direction. The starter is deliberately
+  half-size: in a falling tape it is pure drag, and the first momentum
+  rebalance only needs a toehold to rotate from, not a full position.
 - Every six bars, score each symbol by weighted multi-horizon momentum
   (6h/12h/24h, longer horizons weighted more; horizons not yet available
   are dropped and the rest renormalised).
-- Only symbols scoring above +1.6% and closing above their EMA (24h, or
-  12h early on) are eligible; take at most the top four.
+- Only symbols scoring above +2.2% and closing above their EMA (24h, or
+  12h early on) are eligible; take at most the top four. The bar is set
+  well above the ~15bps round-trip cost so marginal momentum, which in a
+  falling tape is mostly noise, never gets bought.
 - Gross exposure follows market breadth: the fraction of symbols with a
-  positive score, scaled by 1.4 and capped at 100%. If fewer than half
+  positive score, scaled by 1.2 and capped at 100%. If fewer than half
   the symbols score positive, or none qualify, the target is all cash --
   in a falling tape, holding cash is what beats buy-and-hold.
 - One bar after each rebalance, top up toward the same target, because
@@ -29,14 +33,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ven
 import makefun_bars
 
 SYMBOLS = ["FARTCOIN", "JITOSOL", "POPCAT", "RAY", "SOL", "WETH", "WIF"]
-STARTER_WEIGHT = 0.03          # per symbol, seven symbols -> 21% gross
+STARTER_WEIGHT = 0.015         # per symbol, seven symbols -> 10.5% gross
 REBALANCE_EVERY = 6            # bars between target recomputations
 FIRST_REBALANCE_BARS = 7       # need at least a 6h lookback
-MIN_SCORE = 0.016              # +1.6% weighted momentum to qualify
+MIN_SCORE = 0.022              # +2.2% weighted momentum to qualify
 TOP_K = 4
 MAX_WEIGHT = 0.25
 MIN_BREADTH = 0.5
-BREADTH_SCALE = 1.4
+BREADTH_SCALE = 1.2
 HORIZONS = ((6, 0.25), (12, 0.35), (24, 0.40))
 BRAKE_LOOKBACK = 12
 BRAKE_DROP = -0.04
